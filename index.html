@@ -1,35 +1,578 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Interactive Fraction Game</title>
-    <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Pie Piece Puzzle — Learn Fractions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Quicksand:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #1f3b2c;
+    --bg-deep: #16281d;
+    --panel: #26473a;
+    --panel-edge: #325746;
+    --chalk: #f4f0e3;
+    --chalk-dim: #cfd6c8;
+    --coral: #ff6b4a;
+    --coral-dim: #c94f36;
+    --mustard: #f2b134;
+    --teal: #48b3a6;
+    --success: #7cd992;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html,body{
+    margin:0; padding:0; min-height:100%;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(255,255,255,0.03), transparent 40%),
+      radial-gradient(ellipse at 80% 90%, rgba(255,255,255,0.03), transparent 40%);
+    color: var(--chalk);
+    font-family: 'Quicksand', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .stage{
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 22px 18px 40px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* ---------- Header ---------- */
+  h1{
+    font-family: 'Kalam', cursive;
+    font-weight: 700;
+    font-size: 2rem;
+    text-align: center;
+    margin: 4px 0 2px;
+    color: var(--chalk);
+    text-shadow: 0 2px 0 rgba(0,0,0,0.15);
+    letter-spacing: 0.5px;
+  }
+  .subtitle{
+    text-align:center;
+    font-size: 0.85rem;
+    color: var(--chalk-dim);
+    margin-bottom: 18px;
+    font-weight: 500;
+  }
+
+  /* ---------- Stat bar ---------- */
+  .statbar{
+    display:flex;
+    justify-content: space-between;
+    align-items:center;
+    background: var(--panel);
+    border: 2px dashed var(--panel-edge);
+    border-radius: 14px;
+    padding: 10px 16px;
+    margin-bottom: 18px;
+  }
+  .stat{ text-align:center; flex:1; }
+  .stat-label{
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--chalk-dim);
+    display:block;
+  }
+  .stat-value{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--mustard);
+  }
+  .stat-divider{ width:1px; height: 30px; background: var(--panel-edge); margin: 0 8px; }
+
+  /* ---------- Target card ---------- */
+  .target-card{
+    align-self: center;
+    display:flex;
+    align-items:center;
+    gap: 10px;
+    background: var(--panel);
+    border: 2px solid var(--panel-edge);
+    border-radius: 16px;
+    padding: 10px 22px;
+    margin-bottom: 14px;
+  }
+  .target-label{
+    font-family:'Kalam', cursive;
+    font-size: 1rem;
+    color: var(--chalk-dim);
+  }
+  .target-frac{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size: 1.6rem;
+    color: var(--chalk);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    line-height: 1.05;
+  }
+  .target-frac .num{ padding-bottom: 2px; }
+  .target-frac .bar{ width: 28px; height: 2px; background: var(--mustard); margin: 2px 0; }
+  .target-frac .den{ padding-top: 2px; }
+
+  /* ---------- Pie ---------- */
+  .pie-wrap{
+    position: relative;
+    width: 100%;
+    max-width: 300px;
+    margin: 6px auto 10px;
+    aspect-ratio: 1/1;
+  }
+  .pie-wrap.shake{ animation: shake 0.4s; }
+  @keyframes shake{
+    10%,90% { transform: translateX(-2px) rotate(-0.5deg); }
+    20%,80% { transform: translateX(4px) rotate(0.5deg); }
+    30%,50%,70% { transform: translateX(-8px) rotate(-1deg); }
+    40%,60% { transform: translateX(8px) rotate(1deg); }
+  }
+  svg#pieSvg{ width:100%; height:100%; overflow: visible; }
+  .slice{
+    stroke: var(--bg-deep);
+    stroke-width: 2.2;
+    transition: fill 0.25s ease;
+    cursor: default;
+  }
+  .slice.filled{ fill: var(--coral); }
+  .slice.empty{ fill: var(--panel); }
+  .pie-outline{
+    fill: none;
+    stroke: var(--chalk-dim);
+    stroke-width: 3;
+    opacity: 0.55;
+  }
+
+  .current-frac{
+    text-align:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 1.05rem;
+    color: var(--chalk-dim);
+    margin-bottom: 14px;
+  }
+  .current-frac b{ color: var(--chalk); font-size: 1.2rem; }
+
+  /* ---------- Feedback banner ---------- */
+  .feedback{
+    text-align:center;
+    min-height: 30px;
+    font-family:'Kalam', cursive;
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    position: relative;
+    transition: color 0.2s;
+  }
+  .feedback::after{
+    content:"";
+    display:block;
+    width: 0%;
+    height: 3px;
+    background: currentColor;
+    margin: 4px auto 0;
+    border-radius: 2px;
+    transition: width 0.3s ease;
+  }
+  .feedback.show::after{ width: 60%; }
+  .feedback.neutral{ color: var(--chalk-dim); }
+  .feedback.good{ color: var(--success); }
+  .feedback.bad{ color: var(--coral); }
+
+  /* ---------- Controls ---------- */
+  .controls{
+    display:flex;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  button{ font-family:'Quicksand', sans-serif; border: none; cursor: pointer; }
+  .btn{
+    flex:1;
+    padding: 16px 8px;
+    border-radius: 16px;
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--bg-deep);
+    box-shadow: 0 4px 0 rgba(0,0,0,0.25);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  .btn:active{ transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.25); }
+  .btn-add{ background: var(--mustard); }
+  .btn-remove{ background: var(--teal); }
+  .btn:disabled{ opacity: 0.4; cursor: default; box-shadow: none; transform:none; }
+
+  .next-row{ min-height: 54px; margin-bottom: 6px; }
+  .btn-next{
+    width:100%;
+    background: var(--success);
+    padding: 14px;
+    border-radius: 16px;
+    font-weight:700;
+    font-size: 1rem;
+    color: var(--bg-deep);
+    box-shadow: 0 4px 0 rgba(0,0,0,0.25);
+    display:none;
+  }
+  .btn-next.visible{ display:block; animation: popIn 0.3s ease; }
+  @keyframes popIn{ from{ transform: scale(0.9); opacity:0; } to{ transform: scale(1); opacity:1; } }
+
+  .util-row{
+    display:flex;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 10px;
+  }
+  .util-btn{
+    background: transparent;
+    color: var(--chalk-dim);
+    font-size: 0.78rem;
+    text-decoration: underline dashed;
+    padding: 6px;
+  }
+  .util-btn:hover{ color: var(--chalk); }
+
+  /* chalk dust particles */
+  .dust{
+    position: fixed;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--mustard);
+    pointer-events: none;
+    z-index: 50;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .pie-wrap.shake{ animation: none; }
+    .btn-next.visible{ animation:none; }
+  }
+</style>
 </head>
 <body>
+<div class="stage">
+  <h1>🥧 Pie Piece Puzzle</h1>
+  <div class="subtitle">Slice, share, and match the fraction!</div>
 
-<div class="game-container">
-    <h2>Create this fraction</h2>
-    
-    <div class="fraction-display">
-        <div class="numerator" id="target-num">2</div>
-        <div class="denominator">6</div>
+  <div class="statbar">
+    <div class="stat">
+      <span class="stat-label">Level</span>
+      <span class="stat-value" id="levelVal">1</span>
     </div>
-
-    <svg id="fraction-circle" width="220" height="220" viewBox="0 0 220 220"></svg>
-
-    <div class="button-group">
-        <button id="btn-remove" onclick="removePiece()">
-            <span class="btn-icon">-</span> PIECE
-        </button>
-        <button id="btn-add" onclick="addPiece()">
-            <span class="btn-icon">+</span> PIECE
-        </button>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <span class="stat-label">Streak</span>
+      <span class="stat-value" id="streakVal">0 ⭐</span>
     </div>
+    <div class="stat-divider"></div>
+    <div class="stat">
+      <span class="stat-label">Solved</span>
+      <span class="stat-value" id="solvedVal">0</span>
+    </div>
+  </div>
 
-    <div id="feedback"></div>
+  <div class="target-card">
+    <span class="target-label">Make this much pie:</span>
+    <span class="target-frac">
+      <span class="num" id="targetNum">3</span>
+      <span class="bar"></span>
+      <span class="den" id="targetDen">4</span>
+    </span>
+  </div>
+
+  <div class="pie-wrap" id="pieWrap">
+    <svg id="pieSvg" viewBox="0 0 200 200"></svg>
+  </div>
+
+  <div class="current-frac">Your pie: <b id="currentFrac">0/4</b></div>
+
+  <div class="feedback neutral" id="feedback">Add pieces to build your fraction</div>
+
+  <div class="controls">
+    <button class="btn btn-add" id="addBtn">➕ Add Piece</button>
+    <button class="btn btn-remove" id="removeBtn">➖ Remove Piece</button>
+  </div>
+
+  <div class="next-row">
+    <button class="btn-next" id="nextBtn">Next Slice →</button>
+  </div>
+
+  <div class="util-row">
+    <button class="util-btn" id="soundBtn">🔊 Sound: On</button>
+    <button class="util-btn" id="restartBtn">↺ Restart Game</button>
+  </div>
 </div>
 
-<script src="script.js"></script>
+<script>
+/* ============================================================
+   PIE PIECE PUZZLE — fraction learning game
+   Circular-model fraction builder with Add/Remove piece controls,
+   immediate correctness feedback, and level progression.
+   ============================================================ */
+
+// ---- Level progression: denominators get trickier as you go ----
+const DENOM_SEQUENCE = [2,3,4,4,5,6,6,8,8,10,10,12];
+
+// ---- Game state ----
+let levelIndex = 0;      // index into DENOM_SEQUENCE (wraps + grows)
+let denom = 2;            // current number of pie slices
+let target = 1;           // target numerator (slices that should be filled)
+let shadedCount = 0;      // how many slices are currently shaded, from index 0
+let streak = 0;
+let solved = 0;
+let soundOn = true;
+let audioCtx = null;
+
+// ---- DOM references ----
+const pieSvg      = document.getElementById('pieSvg');
+const pieWrap     = document.getElementById('pieWrap');
+const targetNumEl = document.getElementById('targetNum');
+const targetDenEl = document.getElementById('targetDen');
+const currentFracEl = document.getElementById('currentFrac');
+const feedbackEl  = document.getElementById('feedback');
+const addBtn      = document.getElementById('addBtn');
+const removeBtn   = document.getElementById('removeBtn');
+const nextBtn     = document.getElementById('nextBtn');
+const levelVal    = document.getElementById('levelVal');
+const streakVal   = document.getElementById('streakVal');
+const solvedVal   = document.getElementById('solvedVal');
+const soundBtn    = document.getElementById('soundBtn');
+const restartBtn  = document.getElementById('restartBtn');
+
+// ------------------------------------------------------------
+// Audio: small synthesized SFX so the game needs no sound files
+// ------------------------------------------------------------
+function ensureAudio(){
+  if (!audioCtx){
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function tone(freq, start, dur, type='sine', vol=0.18){
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime + start);
+  gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + start + dur);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(audioCtx.currentTime + start);
+  osc.stop(audioCtx.currentTime + start + dur + 0.02);
+}
+
+function playClick(){
+  if (!soundOn) return;
+  ensureAudio();
+  tone(520, 0, 0.06, 'triangle', 0.12);
+}
+function playCorrect(){
+  if (!soundOn) return;
+  ensureAudio();
+  // little three-note chime
+  tone(523.25, 0,    0.18, 'sine', 0.2); // C5
+  tone(659.25, 0.12, 0.18, 'sine', 0.2); // E5
+  tone(783.99, 0.24, 0.3,  'sine', 0.22);// G5
+}
+function playWrong(){
+  if (!soundOn) return;
+  ensureAudio();
+  tone(160, 0, 0.22, 'sawtooth', 0.12);
+}
+
+// ------------------------------------------------------------
+// Level generation
+// ------------------------------------------------------------
+function pickTarget(d){
+  // target numerator: 1..d-1 (proper fraction, never full or empty)
+  let t;
+  do { t = 1 + Math.floor(Math.random() * (d - 1)); } while (d > 2 && t === target && d === denom);
+  return t;
+}
+
+function loadLevel(){
+  denom = DENOM_SEQUENCE[levelIndex % DENOM_SEQUENCE.length];
+  target = pickTarget(denom);
+  shadedCount = 0;
+  targetNumEl.textContent = target;
+  targetDenEl.textContent = denom;
+  levelVal.textContent = Math.min(levelIndex + 1, 999);
+  nextBtn.classList.remove('visible');
+  setFeedback('Add pieces to build your fraction', 'neutral');
+  drawPie();
+  updateCurrentFrac();
+  updateButtons();
+}
+
+// ------------------------------------------------------------
+// Pie rendering — hand-drawn chalk-circle look via SVG
+// ------------------------------------------------------------
+function polarPoint(cx, cy, r, angleDeg){
+  const rad = (angleDeg - 90) * Math.PI / 180;
+  return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+}
+
+function drawPie(){
+  const cx = 100, cy = 100, r = 88;
+  const step = 360 / denom;
+  let svgMarkup = '';
+
+  for (let i = 0; i < denom; i++){
+    const startAngle = i * step;
+    const endAngle = (i + 1) * step;
+    const [x1, y1] = polarPoint(cx, cy, r, startAngle);
+    const [x2, y2] = polarPoint(cx, cy, r, endAngle);
+    const largeArc = step > 180 ? 1 : 0;
+    const filled = i < shadedCount;
+    const path = `M ${cx},${cy} L ${x1.toFixed(2)},${y1.toFixed(2)} A ${r},${r} 0 ${largeArc} 1 ${x2.toFixed(2)},${y2.toFixed(2)} Z`;
+    svgMarkup += `<path class="slice ${filled ? 'filled':'empty'}" data-i="${i}" d="${path}"></path>`;
+  }
+  // soft outer ring for a hand-drawn edge
+  svgMarkup += `<circle class="pie-outline" cx="${cx}" cy="${cy}" r="${r+2}"></circle>`;
+
+  pieSvg.innerHTML = svgMarkup;
+}
+
+function updateCurrentFrac(){
+  currentFracEl.textContent = `${shadedCount}/${denom}`;
+}
+
+function updateButtons(){
+  addBtn.disabled = shadedCount >= denom;
+  removeBtn.disabled = shadedCount <= 0;
+}
+
+function setFeedback(msg, mood){
+  feedbackEl.textContent = msg;
+  feedbackEl.className = `feedback show ${mood}`;
+  // restart the underline animation
+  void feedbackEl.offsetWidth;
+  feedbackEl.classList.add('show');
+}
+
+// ------------------------------------------------------------
+// Core interactions
+// ------------------------------------------------------------
+function addPiece(){
+  // Find the first unshaded piece and shade it
+  if (shadedCount >= denom) return;
+  shadedCount++;
+  playClick();
+  afterChange();
+}
+
+function removePiece(){
+  // Find the last shaded piece and remove its shading
+  if (shadedCount <= 0) return;
+  shadedCount--;
+  playClick();
+  afterChange();
+}
+
+function afterChange(){
+  drawPie();
+  updateCurrentFrac();
+  updateButtons();
+  evaluate();
+}
+
+function evaluate(){
+  if (shadedCount === target){
+    setFeedback('Correct! That\'s the fraction! 🎉', 'good');
+    if (nextBtn.classList.contains('visible') === false){
+      streak++;
+      solved++;
+      streakVal.textContent = `${streak} ⭐`;
+      solvedVal.textContent = solved;
+      playCorrect();
+      burstDust();
+    }
+    nextBtn.classList.add('visible');
+    addBtn.disabled = true;
+    removeBtn.disabled = true;
+  } else if (shadedCount > target){
+    setFeedback('Too many pieces — remove one!', 'bad');
+    playWrong();
+    pieWrap.classList.remove('shake'); void pieWrap.offsetWidth; pieWrap.classList.add('shake');
+    nextBtn.classList.remove('visible');
+    updateButtons();
+  } else {
+    const remaining = target - shadedCount;
+    setFeedback(`Keep going — ${remaining} more piece${remaining>1?'s':''} to go`, 'neutral');
+    nextBtn.classList.remove('visible');
+    updateButtons();
+  }
+}
+
+function burstDust(){
+  const rect = pieWrap.getBoundingClientRect();
+  const colors = ['#f2b134', '#7cd992', '#ff6b4a', '#48b3a6'];
+  for (let i = 0; i < 14; i++){
+    const d = document.createElement('div');
+    d.className = 'dust';
+    d.style.left = (rect.left + rect.width/2) + 'px';
+    d.style.top = (rect.top + rect.height/2) + 'px';
+    d.style.background = colors[i % colors.length];
+    document.body.appendChild(d);
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 60 + Math.random() * 80;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist;
+    d.animate([
+      { transform: 'translate(0,0) scale(1)', opacity: 1 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.3)`, opacity: 0 }
+    ], { duration: 700 + Math.random()*300, easing: 'ease-out' });
+    setTimeout(() => d.remove(), 1050);
+  }
+}
+
+// ------------------------------------------------------------
+// Level advance / restart / sound toggle
+// ------------------------------------------------------------
+function nextLevel(){
+  levelIndex++;
+  loadLevel();
+}
+
+function restartGame(){
+  levelIndex = 0;
+  streak = 0;
+  solved = 0;
+  streakVal.textContent = '0 ⭐';
+  solvedVal.textContent = '0';
+  loadLevel();
+}
+
+function toggleSound(){
+  soundOn = !soundOn;
+  soundBtn.textContent = soundOn ? '🔊 Sound: On' : '🔇 Sound: Off';
+  if (soundOn) { ensureAudio(); playClick(); }
+}
+
+// ------------------------------------------------------------
+// Wire up events
+// ------------------------------------------------------------
+addBtn.addEventListener('click', addPiece);
+removeBtn.addEventListener('click', removePiece);
+nextBtn.addEventListener('click', nextLevel);
+restartBtn.addEventListener('click', restartGame);
+soundBtn.addEventListener('click', toggleSound);
+
+// keyboard support
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowUp' || e.key === '+') addPiece();
+  if (e.key === 'ArrowDown' || e.key === '-') removePiece();
+  if (e.key === 'Enter' && nextBtn.classList.contains('visible')) nextLevel();
+});
+
+// ---- boot ----
+loadLevel();
+</script>
 </body>
 </html>

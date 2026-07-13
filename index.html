@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Fraction Game</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="game-container">
+    <h2>Create this fraction</h2>
+    
+    <div class="fraction-display">
+        <div class="numerator" id="target-num">2</div>
+        <div class="denominator">6</div>
+    </div>
+
+    <svg id="fraction-circle" width="220" height="220" viewBox="0 0 220 220"></svg>
+
+    <div class="button-group">
+        <button id="btn-remove" onclick="removePiece()">
+            <span class="btn-icon">-</span> PIECE
+        </button>
+        <button id="btn-add" onclick="addPiece()">
+            <span class="btn-icon">+</span> PIECE
+        </button>
+    </div>
+
+    <div id="feedback"></div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
